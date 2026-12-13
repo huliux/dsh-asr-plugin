@@ -26,7 +26,7 @@ for the full example and environment details.
 
 | Component | Requirement |
 | --- | --- |
-| Host | DSH 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, or the 0.2.2 series from rc.1 |
+| Host | DSH 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, the 0.2.2 series from rc.1, or 0.3.0-rc.1 |
 | Runtime | Node.js 24 |
 | Platform | macOS, Apple Silicon (`darwin` / `arm64`) |
 | Microphone API | macOS 13.5 or later |
@@ -37,6 +37,8 @@ DSH desktop and Web modes both process audio on the Mac running DSH.
 Windows, Linux and Intel Macs are unsupported.
 
 ## Installation
+
+DSH 0.3.0-rc.1 requires the updated local package. Choose **Add plugin** and enter the absolute path to the built `.tgz`. The published 0.1.6 package only supports the 0.2 hosts listed above.
 
 Install `@huliux/dsh-asr-plugin` from the DSH Plugins page. Web profiles also
 support the CLI:

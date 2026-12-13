@@ -7,10 +7,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Context } from "@deepseek-ai/cordis";
+import { MemorySessionDataService } from "@deepseek-ai/dsh-agent-loop-testkit";
+import SessionProjectionRegistry from "@deepseek-ai/dsh-session-projection";
 import AgentRegistry from "@deepseek-ai/dsh-agent";
 import LocalJobRegistry from "@deepseek-ai/dsh-jobs-local";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import LocalSubprocessRuntime from "@deepseek-ai/dsh-subprocess-local";
+import * as NativeToolRegistry from "@deepseek-ai/dsh-tool-registry-native";
 import ToolRuntime from "@deepseek-ai/dsh-tools";
 
 import * as plugin from "../dist/index.js";
@@ -22,14 +25,17 @@ const scriptPath = fileURLToPath(import.meta.url);
 const repositoryRoot = dirname(dirname(scriptPath));
 
 function meetingToolCount(context) {
-  return context.tools.schemas().filter(({ name }) => name.startsWith("meeting_")).length;
+  return context.tools.getAll().filter(({ name }) => name.startsWith("meeting_")).length;
 }
 
 async function createHostContext() {
   const context = new Context();
+  await context.plugin(MemorySessionDataService);
+  await context.plugin(SessionProjectionRegistry);
   await context.plugin(AgentRegistry);
   await context.plugin(SystemPrompt);
   await context.plugin(ToolRuntime);
+  await context.plugin(NativeToolRegistry);
   await context.plugin(LocalJobRegistry);
   await context.plugin(LocalSubprocessRuntime);
   return context;

@@ -1,3 +1,4 @@
+import { mountSessionServices } from "../helpers/session-services.js";
 import { createProcessingIdentity } from "../../src/assets/processing-identity.js";
 import { access, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -6,10 +7,10 @@ import { join } from "node:path";
 import { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import { JobId } from "@deepseek-ai/dsh-jobs";
-import { Session, SessionId } from "@deepseek-ai/dsh-session";
-import SessionProjectionRegistry from "@deepseek-ai/dsh-session-projection";
+import { createDetachedSession } from "@deepseek-ai/dsh-agent-loop-testkit";
+import { type Session, SessionId } from "@deepseek-ai/dsh-session";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
-import * as NativeToolExecutor from "@deepseek-ai/dsh-tool-executor-native";
+import * as NativeToolRegistry from "@deepseek-ai/dsh-tool-registry-native";
 import ToolRuntime, { type JsonSchemaNode } from "@deepseek-ai/dsh-tools";
 import ApprovalService, {
   type ApprovalOutcome,
@@ -34,16 +35,16 @@ import {
 const contexts: Context[] = [];
 const signal = new AbortController().signal;
 
-function fakeAgent(): Agent {
-  const session = Session.create(SessionId("meeting-tool-test"));
+async function fakeAgent(context: Context): Promise<Agent> {
+  const session: Session = await createDetachedSession(context, { id: SessionId("meeting-tool-test") });
   session.append("turn/start", { turn: 1 });
-  return { session } as Agent;
+  return { id: session.id, ctx: context, session } as Agent;
 }
 
 async function toolContext(withApproval = false): Promise<Context> {
   const context = new Context();
+  await mountSessionServices(context);
   contexts.push(context);
-  await context.plugin(SessionProjectionRegistry);
   await context.plugin(SystemPrompt);
   await mountToolRuntime(context);
   if (withApproval) await context.plugin(ApprovalService);
@@ -52,7 +53,7 @@ async function toolContext(withApproval = false): Promise<Context> {
 
 async function mountToolRuntime(context: Context) {
   await context.plugin(ToolRuntime);
-  await context.plugin(NativeToolExecutor);
+  await context.plugin(NativeToolRegistry);
 }
 
 function destructiveApplication(
@@ -487,7 +488,7 @@ describe("会议工具契约", () => {
         output_path: outputPath,
         include_timestamps: false,
         include_speakers: false,
-      }, { agent: fakeAgent() });
+      }, { agent: await fakeAgent(context) });
 
       expect(exported).toMatchObject({
         isError: false,
@@ -513,7 +514,7 @@ describe("会议工具契约", () => {
         meeting_id: MEETING_ID,
         format: "txt",
         output_path: outputPath,
-      }, { agent: fakeAgent() })).resolves.toMatchObject({
+      }, { agent: await fakeAgent(context) })).resolves.toMatchObject({
         isError: true,
         error: { info: { code: "EXPORT_TARGET_EXISTS" } },
       });
@@ -522,7 +523,7 @@ describe("会议工具契约", () => {
         format: "txt",
         output_path: outputPath,
         overwrite: true,
-      }, { agent: fakeAgent() })).resolves.toMatchObject({
+      }, { agent: await fakeAgent(context) })).resolves.toMatchObject({
         isError: false,
         value: { output_path: outputPath, overwritten: true },
       });
@@ -533,7 +534,7 @@ describe("会议工具契约", () => {
         format: "srt",
         output_path: subtitlePath,
         include_timestamps: false,
-      }, { agent: fakeAgent() })).resolves.toMatchObject({
+      }, { agent: await fakeAgent(context) })).resolves.toMatchObject({
         isError: true,
         error: { info: { code: "INVALID_INPUT" } },
       });
@@ -609,7 +610,7 @@ describe("会议工具契约", () => {
       asked.push(request.toolName);
       return Promise.resolve<ApprovalOutcome>("allowed-once");
     });
-    const agent = fakeAgent();
+    const agent = await fakeAgent(context);
 
     await execute(context, "meeting_retranscribe", {
       meeting_id: MEETING_ID,
@@ -652,7 +653,7 @@ describe("会议工具契约", () => {
       reasons.push(request.reason ?? "");
       return Promise.resolve<ApprovalOutcome>("allowed-once");
     });
-    const agent = fakeAgent();
+    const agent = await fakeAgent(context);
 
     await execute(context, "meeting_transcript_export", {
       meeting_id: MEETING_ID,
@@ -696,7 +697,7 @@ describe("会议工具契约", () => {
         meeting_id: MEETING_ID,
         format: "md",
         output_path: outputPath,
-      }, { agent: fakeAgent() });
+      }, { agent: await fakeAgent(context) });
 
       expect(result.isError).toBe(true);
       await expect(access(outputPath)).rejects.toMatchObject({ code: "ENOENT" });
@@ -724,7 +725,7 @@ describe("会议工具契约", () => {
 
     const result = await execute(context, "meeting_recording_control", {
       action: "start",
-    }, { agent: fakeAgent() });
+    }, { agent: await fakeAgent(context) });
 
     expect(result).toMatchObject({
       isError: true,
@@ -747,7 +748,7 @@ describe("会议工具契约", () => {
     const result = await execute(context, "meeting_delete", {
       meeting_id: MEETING_ID,
       expected_transcript_version: 1,
-    }, { agent: fakeAgent() });
+    }, { agent: await fakeAgent(context) });
     expect(result.isError).toBe(true);
     expect(result.content[0]).toMatchObject({ text: expect.stringContaining(message) });
     expect(calls).toEqual([]);
@@ -767,7 +768,7 @@ describe("会议工具契约", () => {
     const pending = execute(context, "meeting_retranscribe", {
       meeting_id: MEETING_ID,
       expected_transcript_version: 1,
-    }, { agent: fakeAgent(), signal: controller.signal });
+    }, { agent: await fakeAgent(context), signal: controller.signal });
     await entered.promise;
     controller.abort();
     release.resolve("allowed-once");
@@ -798,7 +799,7 @@ describe("会议工具契约", () => {
     const result = await execute(context, "meeting_retranscribe", {
       meeting_id: MEETING_ID,
       expected_transcript_version: 1,
-    }, { agent: fakeAgent() });
+    }, { agent: await fakeAgent(context) });
 
     expect(result).toMatchObject({
       isError: true,

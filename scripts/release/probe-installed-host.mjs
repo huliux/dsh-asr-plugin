@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
-import { executeInstalledHostTool, mountInstalledHostTools, useInstalledHostModules } from "./installed-host-modules.mjs";
+import { createProbeSession, executeInstalledHostTool, mountInstalledHostTools, useInstalledHostModules } from "./installed-host-modules.mjs";
 
 const hostEntry = process.env.P1B_DSH_HOST_ENTRY;
 if (!hostEntry) throw new Error("missing P1B_DSH_HOST_ENTRY");
@@ -17,7 +17,6 @@ useInstalledHostModules(hostEntry);
 const { Context } = await loadHost("cordis");
 const { default: AgentRegistry } = await loadHost("dsh-agent");
 const { default: LocalJobRegistry } = await loadHost("dsh-jobs-local");
-const { Session, SessionId } = await loadHost("dsh-session");
 const { default: LocalSpillStore } = await loadHost("dsh-spill-local");
 const SpillPolicy = await loadHost("dsh-spill-policy");
 const { default: LocalSubprocessRuntime } = await loadHost("dsh-subprocess-local");
@@ -111,10 +110,9 @@ function unusedInbox() {
     prepend: unexpected, replace: unexpected, remove: unexpected, splice: unexpected };
 }
 
-function probeAgent(context) {
+function probeAgent(context, session) {
   const fiber = context.plugin(() => undefined);
-  const id = SessionId("p1b-installed-artifact-probe");
-  const session = Session.create(id);
+  const id = session.id;
   session.append("turn/start", { turn: 1 });
   const agent = {
     id,
@@ -136,6 +134,7 @@ function probeAgent(context) {
 
 async function createHost(dataRoot) {
   const context = new Context();
+  const session = await createProbeSession(context, loadHost, "p1b-installed-artifact-probe");
   await mountInstalledHostTools(context, loadHost);
   await context.plugin(AgentRegistry);
   await context.plugin(LocalSpillStore, { root: join(dataRoot, "probe-spill"), cleanupPeriodDays: 0 });
@@ -145,7 +144,7 @@ async function createHost(dataRoot) {
   await context.plugin(LocalSubprocessRuntime);
   await context.plugin(ToolJobs, { completionDelivery: "quiet" });
   context.on("approval/request", () => Promise.resolve("allowed-once"));
-  const { agent, fiber: agentFiber } = probeAgent(context);
+  const { agent, fiber: agentFiber } = probeAgent(context, session);
   const pluginFiber = await context.plugin(plugin, { data_dir: dataRoot });
   return { agent, agentFiber, context, pluginFiber };
 }

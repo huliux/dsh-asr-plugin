@@ -1,9 +1,9 @@
-import { recordingHttpServer } from "../helpers/recording-http-server.js";
+import { mountSessionServices } from "../helpers/session-services.js";
+import { authenticatedConnection, recordingHttpServer } from "../helpers/recording-http-server.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Context } from "@deepseek-ai/cordis";
-import { HostConnectionService } from "@deepseek-ai/dsh-client-connection";
 import AgentRegistry from "@deepseek-ai/dsh-agent";
 import LocalJobRegistry from "@deepseek-ai/dsh-jobs-local";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
@@ -14,13 +14,14 @@ import * as plugin from "../../src/index.js";
 
 it("registers recording endpoints after the shared connection is already active", async () => {
   const context = new Context();
+  await mountSessionServices(context);
   const root = await mkdtemp(join(tmpdir(), "dsh-asr-http-"));
   try {
     for (const provider of [AgentRegistry, SystemPrompt, ToolRuntime, LocalJobRegistry, LocalSubprocessRuntime]) {
       await context.plugin(provider);
     }
     await context.plugin(ctx => {
-      new HostConnectionService(ctx, [], { isAuthenticated: () => true } as never);
+      authenticatedConnection(ctx);
     });
     const call = await recordingHttpServer(context);
     const fiber = await context.plugin(plugin, { data_dir: root });
@@ -54,6 +55,7 @@ it("registers recording endpoints after the shared connection is already active"
 
 it.each([false, true])("refreshes host settings without coupling failures to activation (throws=%s)", async (throws) => {
   const context = new Context();
+  await mountSessionServices(context);
   const root = await mkdtemp(join(tmpdir(), "dsh-asr-settings-ready-"));
   let activePlugin: typeof context.fiber | undefined;
   const observed: number[] = [];
@@ -68,7 +70,7 @@ it.each([false, true])("refreshes host settings without coupling failures to act
       await context.plugin(provider);
     }
     await context.plugin(ctx => {
-      new HostConnectionService(ctx, [], { isAuthenticated: () => true } as never);
+      authenticatedConnection(ctx);
     });
     const installed = context.plugin(plugin, { data_dir: root });
     activePlugin = installed;

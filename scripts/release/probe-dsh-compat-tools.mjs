@@ -1,4 +1,4 @@
-import { executeInstalledHostTool, mountInstalledHostTools, useInstalledHostModules } from "./installed-host-modules.mjs";
+import { createProbeSession, executeInstalledHostTool, mountInstalledHostTools, useInstalledHostModules } from "./installed-host-modules.mjs";
 import assert from "node:assert/strict";
 import { access, mkdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -12,7 +12,6 @@ const loadHost = (name) => import(pathToFileURL(hostRequire.resolve(`@deepseek-a
 const loadPlugin = (path) => import(pathToFileURL(join(packageRoot, "dist", path)).href);
 useInstalledHostModules(hostEntry);
 const { Context } = await loadHost("cordis");
-const { Session, SessionId } = await loadHost("dsh-session");
 const { MEETING_TOOL_NAMES } = await loadPlugin("tools/meeting-tools.js");
 const plugin = await loadPlugin("index.js");
 const meetingId = "55555555-5555-4555-8555-555555555555";
@@ -37,12 +36,12 @@ async function seedMeeting() {
 async function createHost() {
   const context = new Context();
   try {
+    const session = await createProbeSession(context, loadHost, "dsh-compat-fixture");
     await mountInstalledHostTools(context, loadHost);
     for (const name of ["dsh-agent", "dsh-user-approval",
       "dsh-jobs-local", "dsh-subprocess-local"]) {
       await context.plugin((await loadHost(name)).default);
     }
-    const session = Session.create(SessionId("dsh-compat-fixture"));
     session.append("turn/start", { turn: 1 });
     const agent = { id: session.id, ctx: context, session };
     const fiber = await context.plugin(plugin, { data_dir: dataRoot });

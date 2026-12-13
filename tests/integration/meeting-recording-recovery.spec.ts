@@ -1,3 +1,4 @@
+import { mountSessionServices } from "../helpers/session-services.js";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +17,7 @@ import { createWave } from "../helpers/wav-fixture.js";
 it("启动与显式重转写都阻止异常录音时间轴固化，保留分块和 v0", async () => {
   const root = await mkdtemp(join(tmpdir(), "dsh-asr-recovery-bound-"));
   const context = new Context();
+  await mountSessionServices(context);
   const repository = openMeetingRepository(join(root, "meetings.sqlite3"));
   let application: MeetingApplication | undefined;
   try {

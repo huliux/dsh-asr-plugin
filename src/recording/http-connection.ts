@@ -4,12 +4,13 @@ import { isIP } from "node:net";
 import type { RecordingRpcConnection } from "./host-rpc.js";
 import { RECORDING_RPC_ENDPOINTS } from "./rpc-contract.js";
 
-type Connection = Pick<HostConnectionHandle, "requestRejection">;
+type Connection = HostConnectionHandle | { requestRejection(request: IncomingMessage): number | undefined };
 export interface RecordingWebServer {
   register(route: {
     kind: "exact";
+    auth: "required";
     path: string;
-    handler: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+    handler: (request: IncomingMessage, response: ServerResponse, peer?: unknown) => Promise<void>;
   }): () => void;
 }
 type Handler = Parameters<RecordingRpcConnection["rpc"]["handle"]>[1];
@@ -53,8 +54,7 @@ async function dispatch(request: IncomingMessage, endpoint: string, handler: Han
   return Response.json({ type: "server-response", rpcId: parsed.data.rpcId, result });
 }
 
-async function serve(request: IncomingMessage, response: ServerResponse, connection: Connection, endpoint: string, handler: Handler): Promise<void> {
-  const rejection = isLoopbackPeer(request.socket.remoteAddress) ? connection.requestRejection(request) : 403;
+async function serve(request: IncomingMessage, response: ServerResponse, rejection: number | undefined, endpoint: string, handler: Handler): Promise<void> {
   if (rejection !== undefined) {
     response.writeHead(rejection, { connection: "close" }); response.end("request rejected"); return;
   }
@@ -74,8 +74,15 @@ async function serve(request: IncomingMessage, response: ServerResponse, connect
 export function recordingHttpConnection(connection: Connection, webServer: RecordingWebServer): RecordingRpcConnection {
   return { rpc: { handle: (_channel, handler) => {
     const removers = RECORDING_RPC_ENDPOINTS.map(endpoint => webServer.register({
-      kind: "exact", path: `/api/dsh-asr-recording/${endpoint}`,
-      handler: (request, response) => serve(request, response, connection, endpoint, handler),
+      kind: "exact", auth: "required", path: `/api/dsh-asr-recording/${endpoint}`,
+      handler: (request, response, peer) => {
+        // DSH 0.3 authenticates required routes before dispatch. Older hosts delegate to the route.
+        let rejection: number | undefined;
+        if (!isLoopbackPeer(request.socket.remoteAddress)) rejection = 403;
+        else if ("requestRejection" in connection) rejection = connection.requestRejection(request);
+        else if (!peer) rejection = 401;
+        return serve(request, response, rejection, endpoint, handler);
+      },
     }));
     return async () => { for (const remove of removers) remove(); };
   } } };
