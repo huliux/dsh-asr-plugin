@@ -49,9 +49,11 @@ For DSH 0.3.0-rc.1, upgrade to plugin 0.1.7.
 In the desktop Plugins page,
 choose **Add plugin** and enter `@huliux/dsh-asr-plugin@0.1.7`; Web users can
 rerun the command above. Restart DSH if requested. Supported hosts load this
-version without a compatibility exemption. If the desktop installer reports
-that the package is already installed, run `npm pack @huliux/dsh-asr-plugin@0.1.7`
-and enter the downloaded archive's absolute path in **Add plugin**.
+version without a compatibility exemption. If DSH shows “up to date” for an older version or reports that the plugin is
+already installed, download `huliux-dsh-asr-plugin-0.1.7.tgz` and `SHA256SUMS`
+from [GitHub Release v0.1.7](https://github.com/huliux/dsh-asr-plugin/releases/tag/v0.1.7).
+Run `shasum -a 256 -c SHA256SUMS` in the download directory. Once it passes,
+enter the archive's absolute path in **Add plugin**.
 This update route preserves the existing plugin configuration and meeting data.
 
 The package includes native add-ons and an ad-hoc signed recording Helper.

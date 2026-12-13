@@ -45,8 +45,10 @@ dsh plugin --profile web add --ignore-scripts @huliux/dsh-asr-plugin@0.1.7
 使用 DSH 0.3.0-rc.1 时，请升级到插件 0.1.7。桌面版在插件页选择
 **添加插件**，输入 `@huliux/dsh-asr-plugin@0.1.7`；Web 用户可再次运行
 上面的命令。若宿主提示，请重启 DSH。支持的宿主版本无需添加兼容性豁免。
-若桌面安装器提示“该插件已安装”，请运行 `npm pack @huliux/dsh-asr-plugin@0.1.7`，
-在**添加插件**中输入下载的安装包的绝对路径。此更新方式保留现有插件配置和会议数据。
+若旧版仍显示“已是最新版本”或提示“该插件已安装”，请从
+[GitHub Release v0.1.7](https://github.com/huliux/dsh-asr-plugin/releases/tag/v0.1.7)
+下载 `huliux-dsh-asr-plugin-0.1.7.tgz` 和 `SHA256SUMS`，在下载目录运行
+`shasum -a 256 -c SHA256SUMS`。校验通过后，在**添加插件**中输入安装包的绝对路径。此更新方式保留现有插件配置和会议数据。
 
 安装包包含原生模块和采用 ad-hoc 签名的录音 Helper。Helper 未经过 Apple
 公证；安装和更新后，macOS 可能要求权限或安全确认。请保持系统安全保护开启。

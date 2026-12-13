@@ -39,7 +39,8 @@ ${image('recording-live-summary', '系统音频仍在录制，聊天中已生成
 <p>使用 Apple Silicon Mac、Node.js 24。支持 DSH 0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2 系列（从 rc.1 起）及 0.3.0-rc.1。</p>
 <p>麦克风 API 需要 macOS 13.5 或以上；系统音频及双轨 API 需要 macOS 14.2 或以上。这些是 API 要求，不代表所有系统版本均已测试。桌面和 Web 模式都在运行 DSH 的 Mac 上处理音频。</p>
 <h2>2. 安装插件</h2>
-<p>在 DSH 插件管理页面安装 <code>@huliux/dsh-asr-plugin</code>。使用 Web 配置时，也可执行：</p>
+<p>在 DSH 的「插件 → 添加插件」中输入 <code>@huliux/dsh-asr-plugin@{{version}}</code>。若旧版仍显示“已是最新版本”，请从 <a href="${repo}/releases/tag/v{{version}}">GitHub Release</a> 下载 .tgz 和 SHA256SUMS，校验后在「添加插件」中输入安装包绝对路径。</p>
+<p>使用 Web 配置时，也可执行：</p>
 ${command('复制命令')}
 <p>该命令针对名为 <code>web</code> 的配置。按你的实际使用方式选择配置，安装后在 DSH 插件设置中检查状态。</p>
 <p>npm 包已经包含编译后的原生组件和采用 ad-hoc 签名的录音 Helper。Helper 尚未公证，安装或更新后 macOS 可能要求权限或安全批准，请保持系统安全保护开启。</p>
@@ -136,7 +137,8 @@ ${image('recording-live-summary', 'System audio recording continues while DSH di
         description: 'Install dsh-asr-plugin on an Apple Silicon Mac: check DSH and Node.js versions, download models, check recording permissions, and summarize your first meeting.',
         body: `<h2>1. Check the environment</h2><p>Use an Apple Silicon Mac and Node.js 24. The supported hosts are DSH 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, the 0.2.2 series from rc.1, and 0.3.0-rc.1.</p>
 <p>Microphone APIs require macOS 13.5 or later; system audio and dual-track APIs require macOS 14.2 or later. These are API requirements, not a tested OS matrix. Desktop and Web modes both process audio on the Mac running DSH.</p>
-<h2>2. Install the plugin</h2><p>Install <code>@huliux/dsh-asr-plugin</code> from the DSH Plugins page. For a Web profile, you can also run:</p>
+<h2>2. Install the plugin</h2><p>In DSH, choose <strong>Plugins → Add plugin</strong> and enter <code>@huliux/dsh-asr-plugin@{{version}}</code>. If an older version appears up to date, download the .tgz and SHA256SUMS from the <a href="${repo}/releases/tag/v{{version}}">GitHub release</a>. Verify the checksum and enter the absolute archive path in <strong>Add plugin</strong>.</p>
+<p>For a Web profile, you can also run the following command.</p>
 ${command('Copy command')}
 <p>This command targets the profile named <code>web</code>. Choose the profile appropriate to your setup, then check plugin settings in DSH.</p>
 <p>The npm package contains compiled native components and an ad-hoc signed recording Helper. The Helper is not notarized; macOS may request permission or security approval after installation or updates. Keep system protections enabled.</p>
