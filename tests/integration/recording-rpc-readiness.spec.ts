@@ -1,5 +1,5 @@
+import { mountSessionServices } from "../helpers/session-services.js";
 import { Context } from "@deepseek-ai/cordis";
-import { HostConnectionService } from "@deepseek-ai/dsh-client-connection";
 import AgentRegistry from "@deepseek-ai/dsh-agent";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import ToolRuntime from "@deepseek-ai/dsh-tools";
@@ -12,10 +12,11 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import * as plugin from "../../src/index.js";
 import { readModelStatus } from "../../src/client/model-settings-client.js";
-import { recordingHttpServer } from "../helpers/recording-http-server.js";
+import { authenticatedConnection, recordingHttpServer } from "../helpers/recording-http-server.js";
 
 it.each([404, 405])("recovers model reads when hot activation registers routes after HTTP %s", async missing => {
   const context = new Context();
+  await mountSessionServices(context);
   const root = await mkdtemp(join(tmpdir(), "dsh-asr-rpc-ready-"));
   const observed: number[] = [];
   let activation: PromiseLike<unknown> | undefined;
@@ -23,7 +24,7 @@ it.each([404, 405])("recovers model reads when hot activation registers routes a
     for (const provider of [AgentRegistry, SystemPrompt, ToolRuntime, LocalJobRegistry, LocalSubprocessRuntime]) {
       await context.plugin(provider);
     }
-    await context.plugin(ctx => { new HostConnectionService(ctx, [], { isAuthenticated: () => true } as never); });
+    await context.plugin(ctx => { authenticatedConnection(ctx); });
     const http = await recordingHttpServer(context, missing);
     const rpc = { async call(_channel: string, method: string, payload: unknown, signal?: AbortSignal) {
       const response = await http(method.slice("dsh-asr-recording/".length), payload, signal);

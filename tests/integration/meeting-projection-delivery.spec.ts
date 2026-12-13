@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { Agent } from "@deepseek-ai/dsh-agent";
-import { Session, SessionId } from "@deepseek-ai/dsh-session";
+import { createDetachedSession } from "@deepseek-ai/dsh-agent-loop-testkit";
+import { type Session, SessionId } from "@deepseek-ai/dsh-session";
 import { expect, it } from "vitest";
 
 import { registerMeetingTools } from "../../src/tools/meeting-tools.js";
@@ -50,7 +51,7 @@ it.skipIf(installedDsh === undefined)("真实 DSH spill 后 Agent 仍能逐页�
   const spill = await import(pathToFileURL(resolveInstalled.resolve("@deepseek-ai/dsh-spill-policy")).href);
   const local = await import(pathToFileURL(resolveInstalled.resolve("@deepseek-ai/dsh-spill-local")).href);
   const tools = await import(pathToFileURL(resolveInstalled.resolve("@deepseek-ai/dsh-tools")).href);
-  const executor = await import(pathToFileURL(resolveInstalled.resolve("@deepseek-ai/dsh-tool-executor-native")).href);
+  const registry = await import(pathToFileURL(resolveInstalled.resolve("@deepseek-ai/dsh-tool-registry-native")).href);
   const prompt = await import(pathToFileURL(resolveInstalled.resolve("@deepseek-ai/dsh-system-prompt")).href);
   const root = await mkdtemp(join(tmpdir(), "dsh-asr-delivery-"));
   const harness = await createMeetingApplicationHarness();
@@ -58,11 +59,12 @@ it.skipIf(installedDsh === undefined)("真实 DSH spill 后 Agent 仍能逐页�
   try {
     await context.plugin(prompt.default);
     await context.plugin(tools.default);
-    await context.plugin(executor);
+    await context.plugin(registry);
     await context.plugin(local.default, { root, cleanupPeriodDays: 0 });
     await context.plugin(spill, { maxInlineBytes: 50_000 });
     registerMeetingTools(context, harness.application);
-    const agent = { ctx: context, session: Session.create(SessionId("delivery-test")) } as Agent;
+    const session: Session = await createDetachedSession(context, { id: SessionId("delivery-test") });
+    const agent = { id: session.id, ctx: context, session } as Agent;
     const texts = Array.from({ length: 1_499 }, (_, seq) => `${seq}: 中文 <&> English 🎙`.repeat(5));
     commitMeeting(harness.repository, 90, { texts });
     const firstCursor = await readDeliveredPages(context, agent, texts);

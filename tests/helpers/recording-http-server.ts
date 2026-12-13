@@ -2,6 +2,15 @@ import type { Context } from "@deepseek-ai/cordis";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { RecordingWebServer } from "../../src/recording/http-connection.js";
 
+import { ConnectionAuthentication, HostConnectionService } from "@deepseek-ai/dsh-client-connection";
+
+export function authenticatedConnection(ctx: Context) {
+  const auth = new ConnectionAuthentication(ctx);
+  const connection = new HostConnectionService(ctx, []);
+  auth.register({ authenticate: () => connection.browserPeer });
+  return connection;
+}
+
 type Route = Parameters<RecordingWebServer["register"]>[0];
 
 export async function recordingHttpServer(context: Context, missingStatus = 404) {
@@ -10,7 +19,11 @@ export async function recordingHttpServer(context: Context, missingStatus = 404)
   const server = createServer(async (request: IncomingMessage, response: ServerResponse) => {
     const route = routes.get(request.url?.split("?", 1)[0] ?? "");
     if (route !== undefined) {
-      const pending = route.handler(request, response);
+      const admission = context.connection.admit(request);
+      if ("rejection" in admission) {
+        response.writeHead(admission.rejection); response.end(); return;
+      }
+      const pending = route.handler(request, response, admission.peer);
       active.add(pending);
       try { await pending; } finally { active.delete(pending); }
     }

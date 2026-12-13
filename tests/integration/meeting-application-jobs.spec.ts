@@ -1,7 +1,8 @@
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { Context } from "@deepseek-ai/cordis";
 import { JobId } from "@deepseek-ai/dsh-jobs";
-import { Session, SessionId } from "@deepseek-ai/dsh-session";
+import { createDetachedSession } from "@deepseek-ai/dsh-agent-loop-testkit";
+import { SessionId } from "@deepseek-ai/dsh-session";
 import { afterEach, expect, it } from "vitest";
 
 import { unusedAgentInbox } from "../helpers/unused-agent-inbox.js";
@@ -32,9 +33,9 @@ async function waitUntil(predicate: () => boolean): Promise<void> {
   throw new Error("condition did not become true");
 }
 
-function stubAgent(ctx: Context): { readonly agent: Agent; dispose(): Promise<void> } {
+async function stubAgent(ctx: Context) {
   const scopeFiber = ctx.plugin(() => {});
-  const session = Session.create(SessionId("meeting-owner"));
+  const session = await createDetachedSession(ctx, { id: SessionId("meeting-owner") });
   const agent: Agent = {
     id: session.id,
     options: {},
@@ -130,7 +131,7 @@ it("提交先赢后收到 job_kill 仍以 completed 结算", async () => {
 it("owner dispose 复用 DSH 清理语义取消并等待应用资源归零", async () => {
   const entered = deferred<void>();
   const value = await harness({ asr: heldRunner(entered) });
-  const owner = stubAgent(value.context);
+  const owner = await stubAgent(value.context);
   const started = await value.application.startImport({
     path: "/input.wav",
     owner: owner.agent.session.id,

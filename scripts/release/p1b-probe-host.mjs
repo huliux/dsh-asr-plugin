@@ -86,6 +86,7 @@ async function prepareInstalledHost(context, forbiddenSourceMarkers) {
   const hostEnv = {
     ...world.env,
     P1B_DATA_ROOT: dataRoot,
+    P1B_SESSION_TESTKIT: import.meta.resolve("@deepseek-ai/dsh-agent-loop-testkit"),
     P1B_AUDIO_WAV: world.artifacts.wav,
     P1B_AUDIO_M4A: world.artifacts.m4a,
     P1B_AUDIO_MP3: world.artifacts.mp3,

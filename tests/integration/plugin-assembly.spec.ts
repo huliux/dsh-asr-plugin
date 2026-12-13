@@ -1,4 +1,5 @@
-import { recordingHttpServer } from "../helpers/recording-http-server.js";
+import { mountSessionServices } from "../helpers/session-services.js";
+import { authenticatedConnection, recordingHttpServer } from "../helpers/recording-http-server.js";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -6,12 +7,12 @@ import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { Context } from "@deepseek-ai/cordis";
-import { HostConnectionService } from "@deepseek-ai/dsh-client-connection";
 import Loader from "@deepseek-ai/cordis-plugin-loader";
 import AgentRegistry from "@deepseek-ai/dsh-agent";
 import LocalJobRegistry from "@deepseek-ai/dsh-jobs-local";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import LocalSubprocessRuntime from "@deepseek-ai/dsh-subprocess-local";
+import * as NativeToolRegistry from "@deepseek-ai/dsh-tool-registry-native";
 import ToolRuntime from "@deepseek-ai/dsh-tools";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -43,10 +44,12 @@ async function temporaryRoot(label: string): Promise<string> {
 
 async function hostContext(): Promise<Context> {
   const context = new Context();
+  await mountSessionServices(context);
   contexts.push(context);
   await context.plugin(AgentRegistry);
   await context.plugin(SystemPrompt);
   await context.plugin(ToolRuntime);
+  await context.plugin(NativeToolRegistry);
   await context.plugin(LocalJobRegistry);
   await context.plugin(LocalSubprocessRuntime);
   return context;
@@ -57,6 +60,7 @@ async function loaderContext(
   pluginModule: typeof plugin = plugin,
 ): Promise<{ context: Context; pluginId: string }> {
   const context = new Context();
+  await mountSessionServices(context);
   contexts.push(context);
   await context.plugin(Loader);
   const modules = new Map<string, unknown>([
@@ -81,6 +85,7 @@ async function loaderContext(
     LOADER_MODULES.jobs,
     LOADER_MODULES.subprocess,
   ]) await context.loader.create({ name });
+  await context.plugin(NativeToolRegistry);
   const pluginId = await context.loader.create({ name: LOADER_MODULES.plugin, config });
   await context.loader.await();
   return { context, pluginId };
@@ -88,7 +93,7 @@ async function loaderContext(
 
 async function recordingConnection(context: Context) {
   await context.plugin(ctx => {
-    new HostConnectionService(ctx, [], { isAuthenticated: () => true } as never);
+    authenticatedConnection(ctx);
   });
   const call = await recordingHttpServer(context);
   const invoke = async (endpoint: string, payload: unknown, signal: AbortSignal) => {
@@ -100,7 +105,7 @@ async function recordingConnection(context: Context) {
 }
 
 function meetingToolNames(context: Context): string[] {
-  return context.tools.schemas()
+  return context.tools.getAll()
     .map((schema) => schema.name)
     .filter((name) => name.startsWith("meeting_"))
     .sort();

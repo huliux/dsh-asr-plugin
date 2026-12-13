@@ -1,4 +1,4 @@
-import { executeInstalledHostTool, mountInstalledHostTools, useInstalledHostModules } from "./installed-host-modules.mjs";
+import { createProbeSession, executeInstalledHostTool, mountInstalledHostTools, useInstalledHostModules } from "./installed-host-modules.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -12,7 +12,6 @@ const hostRequire = createRequire(hostEntry);
 const loadHost = (name) => import(pathToFileURL(hostRequire.resolve(`@deepseek-ai/${name}`)).href);
 useInstalledHostModules(hostEntry);
 const { Context } = await loadHost("cordis");
-const { Session, SessionId } = await loadHost("dsh-session");
 const ToolJobs = await loadHost("dsh-tool-jobs");
 const plugin = await import("@huliux/dsh-asr-plugin");
 assert(["base", "enhanced"].includes(mode));
@@ -36,7 +35,7 @@ async function value(name, args) {
   return result.value;
 }
 
-const session = Session.create(SessionId("model-mode-probe"));
+const session = await createProbeSession(context, loadHost, "model-mode-probe");
 session.append("turn/start", { turn: 1 });
 const agent = {
   id: session.id, options: {}, session, inbox: { nextStep: [] }, status: "running",
@@ -133,9 +132,13 @@ try {
     "dsh-jobs-local", "dsh-subprocess-local"]) await context.plugin((await loadHost(name)).default);
   await context.plugin(ToolJobs, { completionDelivery: "quiet" });
   context.on("approval/request", () => Promise.resolve("allowed-once"));
-  const { HostConnectionService } = await loadHost("dsh-client-connection");
+  const { ConnectionAuthentication, HostConnectionService } = await loadHost("dsh-client-connection");
   await context.plugin(ctx => {
-    new HostConnectionService(ctx, [], { isAuthenticated: () => true });
+    if (ConnectionAuthentication) {
+      const auth = new ConnectionAuthentication(ctx);
+      const connection = new HostConnectionService(ctx, []);
+      auth.register({ authenticate: () => connection.browserPeer });
+    } else new HostConnectionService(ctx, [], { isAuthenticated: () => true });
   });
   await context.plugin((await loadHost("dsh-host-webserver")).default, { host: "127.0.0.1", port: 0 });
   const origin = `http://127.0.0.1:${context.get("webServer").port}`;
