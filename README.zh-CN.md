@@ -36,21 +36,17 @@ Windows、Linux 和 Intel Mac 不受支持。
 
 ## 安装
 
-DSH 0.3.0-rc.1 需要新版安装包。请在桌面端选择**添加插件**，输入本地构建的 `.tgz` 文件的绝对路径。已发布的 0.1.6 仅支持上表中的 0.2 系列宿主。
-
 在 DSH 插件页安装 `@huliux/dsh-asr-plugin`。Web 配置也支持命令行安装：
 
 ```sh
-dsh plugin --profile web add --ignore-scripts @huliux/dsh-asr-plugin@0.1.6
+dsh plugin --profile web add --ignore-scripts @huliux/dsh-asr-plugin@0.1.7
 ```
 
-使用 DSH 0.2.2 系列（从 rc.1 起）时，请使用插件 0.1.6。桌面版在插件页选择
-**添加插件**，输入 `@huliux/dsh-asr-plugin@0.1.6`；Web 用户可再次运行
+使用 DSH 0.3.0-rc.1 时，请升级到插件 0.1.7。桌面版在插件页选择
+**添加插件**，输入 `@huliux/dsh-asr-plugin@0.1.7`；Web 用户可再次运行
 上面的命令。若宿主提示，请重启 DSH。支持的宿主版本无需添加兼容性豁免。
-若桌面安装器提示“该插件已安装”，请从
-[GitHub Release](https://github.com/huliux/dsh-asr-plugin/releases/tag/v0.1.6)
-下载对应版本的 `.tgz` 和 `SHA256SUMS`，校验后在**添加插件**中输入安装包的
-绝对路径。此更新方式保留现有插件配置和会议数据。
+若桌面安装器提示“该插件已安装”，请运行 `npm pack @huliux/dsh-asr-plugin@0.1.7`，
+在**添加插件**中输入下载的安装包的绝对路径。此更新方式保留现有插件配置和会议数据。
 
 安装包包含原生模块和采用 ad-hoc 签名的录音 Helper。Helper 未经过 Apple
 公证；安装和更新后，macOS 可能要求权限或安全确认。请保持系统安全保护开启。
