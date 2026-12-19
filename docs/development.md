@@ -38,7 +38,8 @@ Tools/Approval, Jobs and Subprocess. The plugin owns managed audio, meeting
 persistence, model delivery, recording protocols and ASR/speaker processing.
 
 `engines.dsh` and DSH peer ranges retain the supported 0.2 hosts, including
-the 0.2.2 series from rc.1, and admit exactly 0.3.0-rc.1 in the new series.
+the 0.2.2 series from rc.1, and admit the 0.3.0 series from rc.1 through the stable release.
+The upper bound `<0.3.1-0` excludes 0.3.1 prereleases.
 Development dependencies target DSH 0.3.0-rc.1 and Cordis 4.2. Recording routes
 require a local socket and an authenticated peer from the 0.3 web server.
 On 0.2 they call the connection's request rejection hook instead.

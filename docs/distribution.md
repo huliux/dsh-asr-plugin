@@ -11,13 +11,13 @@ Use the DSH Plugins page, or install the documented stable version into your
 chosen Web profile:
 
 ```sh
-dsh plugin --profile web add --ignore-scripts @huliux/dsh-asr-plugin@0.1.7
+dsh plugin --profile web add --ignore-scripts @huliux/dsh-asr-plugin@0.1.8
 ```
 
-Plugin 0.1.7 supports DSH 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5,
-the 0.2.2 series from rc.1, and 0.3.0-rc.1.
+Plugin 0.1.8 supports DSH 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5,
+the 0.2.2 series from rc.1, and the 0.3.0 series from rc.1.
 To update the desktop profile, choose **Add plugin** in the app and enter
-`@huliux/dsh-asr-plugin@0.1.7`. Web users can rerun the command above.
+`@huliux/dsh-asr-plugin@0.1.8`. Web users can rerun the command above.
 Restart if requested; the supported versions require no compatibility exemption.
 If a mirror still lists an older version, use the [GitHub package](#github-package-downloads).
 After verifying the checksum, enter the archive's absolute path in **Add plugin**.
@@ -42,8 +42,8 @@ the same qualified `.tgz` uploaded to npm, with `SHA256SUMS` and release notes.
 Choose an attached package archive. GitHub's automatic source ZIP/tar downloads
 require the [complete build](development.md); they omit compiled recording assets.
 
-Download the [0.1.7 package](https://github.com/huliux/dsh-asr-plugin/releases/download/v0.1.7/huliux-dsh-asr-plugin-0.1.7.tgz)
-and [SHA256SUMS](https://github.com/huliux/dsh-asr-plugin/releases/download/v0.1.7/SHA256SUMS)
+Download the [0.1.8 package](https://github.com/huliux/dsh-asr-plugin/releases/download/v0.1.8/huliux-dsh-asr-plugin-0.1.8.tgz)
+and [SHA256SUMS](https://github.com/huliux/dsh-asr-plugin/releases/download/v0.1.8/SHA256SUMS)
 into one directory, verify them, and install the absolute
 local archive path into your selected profile:
 
