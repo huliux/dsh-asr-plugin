@@ -22,6 +22,9 @@ Model changes also require [docs/model-assets.md](docs/model-assets.md).
 - Use English identifiers, filenames and concise conventional commit subjects.
   Describe verification and limitations in pull requests.
 
-Package preparation follows [docs/publishing.md](docs/publishing.md).
+Releases follow [docs/publishing.md](docs/publishing.md). After verifying npm,
+request [npmmirror synchronization](docs/publishing.md#npmmirror-synchronization)
+and verify DSH update discovery, archive integrity and installation before
+reporting the release complete.
 The development manifest retains `private: true`; release authorization applies
 to a specific verified artifact.

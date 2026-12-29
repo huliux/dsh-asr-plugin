@@ -37,16 +37,16 @@ DSH owns lifecycle, configuration, UI and localization, sessions and workspaces,
 Tools/Approval, Jobs and Subprocess. The plugin owns managed audio, meeting
 persistence, model delivery, recording protocols and ASR/speaker processing.
 
-`engines.dsh` and DSH peer ranges retain the supported 0.2 hosts, including
-the 0.2.2 series from rc.1, and admit the 0.3.0 series from rc.1 through the stable release.
-The upper bound `<0.3.1-0` excludes 0.3.1 prereleases.
+The development manifest omits `engines.dsh` and declares DSH and Cordis
+peers with `*`. DSH checks peer ranges when the engine field is absent.
+This lets new hosts load the plugin without a version exemption. Verify
+actual API compatibility with the client tests and installed-host probe.
 Development dependencies target DSH 0.3.0-rc.1 and Cordis 4.2. Recording routes
 require a local socket and an authenticated peer from the 0.3 web server.
 On 0.2 they call the connection's request rejection hook instead.
 The client coordinator
 normalizes composer send states before applying the meeting reference policy.
-Check admission and client and host integration before expanding the supported
-series. `probe:p0-07:config` checks the CLI against the development host version.
+`probe:p0-07:config` checks the CLI against the development host version.
 
 Release preparation follows [publishing](publishing.md). The development
 manifest remains private.

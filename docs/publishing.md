@@ -64,9 +64,10 @@ Obtain maintainer authorization for the exact artifact and registry tag.
 Publish from the verified archive with registry authentication and account
 requirements satisfied. Stable versions use `latest`; prereleases use `next`.
 
-After upload, verify anonymous registry metadata and integrity, download and
+After upload, verify anonymous metadata and integrity on `https://registry.npmjs.org/`, download and
 compare the archive bytes, and install the exact registry version in an isolated
 DSH profile. Record any mismatch and stop further distribution until resolved.
+Then complete [npmmirror synchronization](#npmmirror-synchronization) for every release.
 Repository visibility and GitHub Release assets require their own review.
 
 Use the same verified `.tgz` as a GitHub Release attachment, alongside its
@@ -76,3 +77,63 @@ are separate downloads. After publishing, align the source manifest and both
 README installation examples with the new stable version, confirm the release
 asset hash, and verify community catalogs map the repository to npm's `latest`.
 See [distribution](distribution.md) for user-facing channels.
+
+### npmmirror synchronization
+
+DSH can accept a successful response from a stale mirror without checking npm.
+Keep the release marked **mirror verification pending** until all steps pass.
+
+1. Once the public npm archive and tag are verified, request a sync of this
+   package only. Set `logId` to the returned ID and inspect the log for the target
+   version and tag. An accepted request alone does not establish availability.
+
+   ```sh
+   curl -fsS -X PUT -H 'Content-Type: application/json' -d '{}' \
+     'https://registry-direct.npmmirror.com/@huliux/dsh-asr-plugin/sync?publish=false&nodeps=true'
+   ```
+
+   ```sh
+   curl -fsS "https://registry.npmmirror.com/-/package/@huliux/dsh-asr-plugin/syncs/$logId/log"
+   ```
+
+2. Set `version` to the verified release version and `archive` to its absolute
+   local archive path. Use the target DSH runtime's pnpm to repeat the version
+   lookup used by the plugin manager. Check that `versions` includes the release,
+   that `dist-tags` matches npm (`latest` for stable, `next` for preview), and
+   that the published manifest omits `engines.dsh` and uses `*` for DSH and Cordis peers.
+
+   ```sh
+   mirror=https://registry.npmmirror.com/
+   name=@huliux/dsh-asr-plugin
+   pnpm view "$name" versions time dist-tags --json --registry="$mirror"
+   pnpm view "$name@$version" version engines peerDependencies --json --registry="$mirror"
+   ```
+
+   If the list is stale, wait for the mirror cache to expire and retry the
+   same lookup. A cache-busting URL or a successful exact-version download
+   can show the new release before DSH can discover it.
+
+3. Download from the mirror into a fresh temporary directory. Compare the
+   SHA-256 with the verified `SHA256SUMS` and require byte-for-byte equality.
+
+   ```sh
+   work=$(mktemp -d)
+   curl -fsSL "${mirror}${name}/-/dsh-asr-plugin-$version.tgz" -o "$work/mirror.tgz"
+   shasum -a 256 "$work/mirror.tgz"
+   cmp "$archive" "$work/mirror.tgz"
+   ```
+
+4. Verify installation from the mirror on a supported DSH host without a
+   compatibility exemption. For stable updates, also upgrade an isolated
+   profile containing the previous stable version. Confirm the installed
+   version and check that the installer did not fall back to another registry.
+
+   ```sh
+   DSH_HOME="$work/home" DSH_AGENTS_HOME="$work/agents" \
+     dsh plugin --profile web add --ignore-scripts --save-exact \
+     "$name@$version" --registry="$mirror" --store-dir "$work/store"
+   node -p "require('$work/home/profiles/web/node_modules/$name/package.json').version"
+   ```
+
+Record the sync log URL, observed tag and version, archive hash, DSH version
+and installation or upgrade results with the release evidence.
